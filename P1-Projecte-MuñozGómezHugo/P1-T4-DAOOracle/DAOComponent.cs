@@ -24,48 +24,67 @@ namespace P1_T4_DAOOracle
             try
             {
                 var connexio = _context.Database.GetDbConnection();
-                if (connexio.State == ConnectionState.Closed)
+                if (connexio.State == ConnectionState.Closed) connexio.Open();
+
+                var transaccio = _context.Database.CurrentTransaction?.GetDbTransaction();
+
+                int nouId = 0;
+                using (var cmdId = connexio.CreateCommand())
                 {
-                    connexio.Open();
+                    cmdId.Transaction = transaccio;
+                    cmdId.CommandText = "SELECT NVL(MAX(IT_CODI), 0) + 1 FROM Item";
+                    nouId = Convert.ToInt32(cmdId.ExecuteScalar());
                 }
+                c.Codi = nouId;
 
-                // 1. Inserir a la taula base 'Item'
-                string sqlItem = @"INSERT INTO Item (it_codi, it_nom, it_desc, it_stock, it_url_foto, it_tipus) 
-                               VALUES (:id, :nom, :p_desc, :stock, :url, 'C')";
+                string sqlItem = "INSERT INTO Item (it_codi, it_nom, it_desc, it_stock, it_url_foto, it_tipus) VALUES (:id, :nom, :p_desc, :stock, :url, 'C')";
 
-                using (var cmdItem = connexio.CreateCommand())
+                using (var cmdItem = (OracleCommand)connexio.CreateCommand())
                 {
+                    cmdItem.Transaction = (OracleTransaction)transaccio;
                     cmdItem.CommandText = sqlItem;
-                    cmdItem.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
+                    cmdItem.BindByName = true;
+                    cmdItem.Parameters.Add("id", OracleDbType.Int32).Value = c.Codi;
+                    cmdItem.Parameters.Add("nom", OracleDbType.Varchar2).Value = c.Nom;
+                    cmdItem.Parameters.Add("p_desc", OracleDbType.Varchar2).Value = c.Descripcio ?? " ";
+                    cmdItem.Parameters.Add("stock", OracleDbType.Int32).Value = c.Stock;
+                    cmdItem.Parameters.Add("url", OracleDbType.Varchar2).Value = c.UrlFoto ?? (object)DBNull.Value;
 
-                    Utils.CrearParametre(cmdItem, c.Codi, "id", DbType.Int32);
-                    Utils.CrearParametre(cmdItem, c.Nom, "nom", DbType.String);
-                    Utils.CrearParametre(cmdItem, c.Descripcio, "p_desc", DbType.String);
-                    Utils.CrearParametre(cmdItem, c.Stock, "stock", DbType.Int32);
-                    Utils.CrearParametre(cmdItem, c.UrlFoto, "url", DbType.String);
+                    int filesItem = cmdItem.ExecuteNonQuery();
 
-                    cmdItem.ExecuteNonQuery();
+                    // COMPROVACIÓ DEPURACIÓ
+                    if (filesItem == 0) throw new Exception("L'Insert a ITEM ha retornat 0 files insertades!");
                 }
 
-                // 2. Inserir a la taula filla 'Componente'
-                string sqlComp = @"INSERT INTO Componente (cm_codi, cm_um_codi, cm_codi_fabricant) 
-                               VALUES (:id, :um_codi, :codi_fab)";
+                // -------------------------------------------------------
+                // PAS 3: INSERTAR A COMPONENTE
+                // -------------------------------------------------------
+                string sqlComp = "INSERT INTO Componente (cm_codi, cm_um_codi, cm_codi_fabricant, cm_preu_mig) VALUES (:id, :um_codi, :codi_fab, :preu)";
 
-                using (var cmdComp = connexio.CreateCommand())
+                using (var cmdComp = (OracleCommand)connexio.CreateCommand())
                 {
+                    cmdComp.Transaction = (OracleTransaction)transaccio;
                     cmdComp.CommandText = sqlComp;
-                    cmdComp.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
+                    cmdComp.BindByName = true;
 
-                    Utils.CrearParametre(cmdComp, c.Codi, "id", DbType.Int32);
-                    Utils.CrearParametre(cmdComp, (int)c.UnitatMesura, "um_codi", DbType.Int32);
-                    Utils.CrearParametre(cmdComp, c.CodiFabricant, "codi_fab", DbType.Int32);
+                    int idUnitat = (int)c.UnitatMesura;
+                    if (idUnitat == 0) idUnitat = 1; // Protecció FK
 
-                    cmdComp.ExecuteNonQuery();
+                    cmdComp.Parameters.Add("id", OracleDbType.Int32).Value = c.Codi;
+                    cmdComp.Parameters.Add("um_codi", OracleDbType.Int32).Value = idUnitat;
+                    cmdComp.Parameters.Add("codi_fab", OracleDbType.Int32).Value = c.CodiFabricant;
+                    cmdComp.Parameters.Add("preu", OracleDbType.Decimal).Value = c.PreuMig;
+
+                    int filesComp = cmdComp.ExecuteNonQuery();
+
+                    // COMPROVACIÓ DEPURACIÓ
+                    if (filesComp == 0) throw new Exception("L'Insert a COMPONENTE ha retornat 0 files insertades!");
                 }
             }
-            catch (OracleException ex)
+            catch (Exception ex)
             {
-                throw new Exception("Error BBDD a insertComponent: " + ex.Message, ex);
+                // Això farà que la finestra mostri l'error
+                throw new Exception($"ERROR DAO EXPLICIT: {ex.Message}", ex);
             }
         }
 
@@ -74,49 +93,53 @@ namespace P1_T4_DAOOracle
             try
             {
                 var connexio = _context.Database.GetDbConnection();
-                if (connexio.State == ConnectionState.Closed)
-                {
-                    connexio.Open();
-                }
+                if (connexio.State == ConnectionState.Closed) connexio.Open();
 
-                // 1. Actualitzar la taula base 'Item'
+                // UPDATE ITEM
                 string sqlItem = @"UPDATE Item SET it_nom = :nom, it_desc = :p_desc, it_stock = :stock, 
                                  it_url_foto = :url 
-                               WHERE it_codi = :id AND it_tipus = 'C'";
+                                 WHERE it_codi = :id AND it_tipus = 'C'";
 
                 using (var cmdItem = connexio.CreateCommand())
                 {
+                    if (cmdItem is OracleCommand oraCmd) oraCmd.BindByName = true;
                     cmdItem.CommandText = sqlItem;
                     cmdItem.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
 
                     Utils.CrearParametre(cmdItem, c.Nom, "nom", DbType.String);
-                    Utils.CrearParametre(cmdItem, c.Descripcio, "p_desc", DbType.String);
+                    Utils.CrearParametre(cmdItem, c.Descripcio ?? " ", "p_desc", DbType.String);
                     Utils.CrearParametre(cmdItem, c.Stock, "stock", DbType.Int32);
-                    Utils.CrearParametre(cmdItem, c.UrlFoto, "url", DbType.String);
+                    Utils.CrearParametre(cmdItem, c.UrlFoto ?? (object)DBNull.Value, "url", DbType.String);
                     Utils.CrearParametre(cmdItem, c.Codi, "id", DbType.Int32);
 
                     cmdItem.ExecuteNonQuery();
                 }
 
-                // 2. Actualitzar la taula filla 'Componente'
-                string sqlComp = @"UPDATE Componente SET cm_um_codi = :um_codi, cm_codi_fabricant = :codi_fab
-                               WHERE cm_codi = :id";
+                // UPDATE COMPONENTE
+                string sqlComp = @"UPDATE Componente SET cm_um_codi = :um_codi, cm_codi_fabricant = :codi_fab, 
+                                 cm_preu_mig = :preu
+                                 WHERE cm_codi = :id";
 
                 using (var cmdComp = connexio.CreateCommand())
                 {
+                    if (cmdComp is OracleCommand oraCmd) oraCmd.BindByName = true;
                     cmdComp.CommandText = sqlComp;
                     cmdComp.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
 
-                    Utils.CrearParametre(cmdComp, (int)c.UnitatMesura, "um_codi", DbType.Int32);
+                    int idUnitat = (int)c.UnitatMesura;
+                    if (idUnitat == 0) idUnitat = 1;
+
+                    Utils.CrearParametre(cmdComp, idUnitat, "um_codi", DbType.Int32);
                     Utils.CrearParametre(cmdComp, c.CodiFabricant, "codi_fab", DbType.Int32);
+                    Utils.CrearParametre(cmdComp, c.PreuMig, "preu", DbType.Decimal);
                     Utils.CrearParametre(cmdComp, c.Codi, "id", DbType.Int32);
 
                     cmdComp.ExecuteNonQuery();
                 }
             }
-            catch (OracleException ex)
+            catch (Exception ex)
             {
-                throw new Exception("Error BBDD a updateComponent: " + ex.Message, ex);
+                throw new Exception("Error Update: " + ex.Message, ex);
             }
         }
 
@@ -125,62 +148,33 @@ namespace P1_T4_DAOOracle
             try
             {
                 var connexio = _context.Database.GetDbConnection();
-                if (connexio.State == ConnectionState.Closed)
-                {
-                    connexio.Open();
-                }
+                if (connexio.State == ConnectionState.Closed) connexio.Open();
 
-                // 1. Comprovar referències (requeriment funcional)
-                string sqlCheckBOM = "SELECT COUNT(*) FROM Prod_Item WHERE pi_it_codi = :id";
-                using (var cmdCheck = connexio.CreateCommand())
-                {
-                    cmdCheck.CommandText = sqlCheckBOM;
-                    cmdCheck.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
-                    Utils.CrearParametre(cmdCheck, id, "id", DbType.Int32);
-
-                    if (Convert.ToInt32(cmdCheck.ExecuteScalar()) > 0)
-                    {
-                        throw new InvalidOperationException("No es pot eliminar el component. Està referenciat en un BOM (Prod_Item).");
-                    }
-                }
-
-                // 2. Comprovar referències a proveïdors
-                string sqlCheckProv = "SELECT COUNT(*) FROM Prov_Comp WHERE pc_cm_it_codi = :id";
-                using (var cmdCheck = connexio.CreateCommand())
-                {
-                    cmdCheck.CommandText = sqlCheckProv;
-                    cmdCheck.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
-                    Utils.CrearParametre(cmdCheck, id, "id", DbType.Int32);
-
-                    if (Convert.ToInt32(cmdCheck.ExecuteScalar()) > 0)
-                    {
-                        throw new InvalidOperationException("No es pot eliminar el component. Està referenciat per un proveïdor (Prov_Comp).");
-                    }
-                }
-
-                // 3. Eliminar de la taula filla 'Componente' (primer, per la FK)
+                // 1. DELETE Componente
                 string sqlComp = "DELETE FROM Componente WHERE cm_codi = :id";
                 using (var cmdComp = connexio.CreateCommand())
                 {
+                    if (cmdComp is OracleCommand oraCmd) oraCmd.BindByName = true;
                     cmdComp.CommandText = sqlComp;
                     cmdComp.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
                     Utils.CrearParametre(cmdComp, id, "id", DbType.Int32);
                     cmdComp.ExecuteNonQuery();
                 }
 
-                // 4. Eliminar de la taula base 'Item' (després)
+                // 2. DELETE Item
                 string sqlItem = "DELETE FROM Item WHERE it_codi = :id";
                 using (var cmdItem = connexio.CreateCommand())
                 {
+                    if (cmdItem is OracleCommand oraCmd) oraCmd.BindByName = true;
                     cmdItem.CommandText = sqlItem;
                     cmdItem.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
                     Utils.CrearParametre(cmdItem, id, "id", DbType.Int32);
                     cmdItem.ExecuteNonQuery();
                 }
             }
-            catch (OracleException ex)
+            catch (Exception ex)
             {
-                throw new Exception("Error BBDD a deleteComponent: " + ex.Message, ex);
+                throw new Exception("Error Delete: " + ex.Message, ex);
             }
         }
 
@@ -252,19 +246,24 @@ namespace P1_T4_DAOOracle
 
         private Component MapejarComponent(DbDataReader reader)
         {
-            int umCodi = Convert.ToInt32(reader["cm_um_codi"]);
+            int umCodi = reader["cm_um_codi"] == DBNull.Value ? 0 : Convert.ToInt32(reader["cm_um_codi"]);
+            int codiFab = reader["cm_codi_fabricant"] == DBNull.Value ? 0 : Convert.ToInt32(reader["cm_codi_fabricant"]);
+            decimal preu = reader["cm_preu_mig"] == DBNull.Value ? 0 : Convert.ToDecimal(reader["cm_preu_mig"]);
+
             var c = new Component
             {
                 Codi = Convert.ToInt32(reader["it_codi"]),
-                Nom = reader["it_nom"].ToString(),
-                Descripcio = reader["it_desc"].ToString(),
-                Stock = Convert.ToInt32(reader["it_stock"]),
-                UrlFoto = reader["it_url_foto"].ToString(),
-                CodiFabricant = Convert.ToInt32(reader["cm_codi_fabricant"]),
-                PreuMig = Convert.ToDecimal(reader["cm_preu_mig"]),
+                Nom = reader["it_nom"] == DBNull.Value ? "" : reader["it_nom"].ToString(),
+                Descripcio = reader["it_desc"] == DBNull.Value ? "" : reader["it_desc"].ToString(),
+                Stock = reader["it_stock"] == DBNull.Value ? 0 : Convert.ToInt32(reader["it_stock"]),
+                UrlFoto = reader["it_url_foto"] == DBNull.Value ? null : reader["it_url_foto"].ToString(),
+                CodiFabricant = codiFab,
+                PreuMig = preu,
                 UnitatMesura = (UnitatMesura)umCodi
             };
             return c;
         }
+
+
     }
 }

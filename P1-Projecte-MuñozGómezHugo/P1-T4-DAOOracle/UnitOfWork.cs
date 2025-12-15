@@ -1,60 +1,105 @@
-﻿using P1_T4_IDAO;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
+using System.IO;
+using Microsoft.EntityFrameworkCore.Storage;
+
+using P1_T4_IDAO;
 
 namespace P1_T4_DAOOracle
 {
-    /// <summary>
-    /// Implementa el patró Unit of Work.
-    /// Rep un DbContext (OracleSQLContext) i l'utilitza per
-    /// gestionar transaccions i passar-lo als DAOs.
-    /// </summary>
+
     public class UnitOfWork : IDisposable
     {
-        private readonly OracleSQLContext _context;
-        private bool disposed = false;
 
-        public IDAOComponent Components { get; }
-        public IDAOProducte Productes { get; }
-        public IDAOProveedor Proveedors { get; }
-        public IDAOMunicipiProvincia MunicipiProvincia { get; }
+        private readonly OracleSQLContext _context;
+        private IDAOComponent components;
+        private IDAOMunicipiProvincia municipiProvincia;
+        private IDAOProducte productes;
+        private IDAOProveedor proveedors;
+        private IDAOUsuari usuaris;
 
         public UnitOfWork(OracleSQLContext context)
         {
             _context = context;
-
-            // Creem les instàncies dels DAOs, passant-los el DbContext
             Components = new DAOComponent(_context);
             Productes = new DAOProducte(_context);
             Proveedors = new DAOProveidor(_context);
             MunicipiProvincia = new DAOMunicipiProvincia(_context);
+            usuaris = new DAOUsuari(_context);
+
         }
 
-        // Mètodes de transacció que deleguen al DbContext
         public void BeginTransaction() => _context.Database.BeginTransaction();
+
         public void Commit() => _context.Database.CurrentTransaction?.Commit();
+
         public void Rollback() => _context.Database.CurrentTransaction?.Rollback();
 
-        // Implementació de IDisposable per tancar el context (connexió)
         public void Dispose()
         {
-            Dispose(true);
-            GC.SuppressFinalize(this);
+        }
+        public IDAOComponent Components
+        {
+            get
+            {
+                return components;
+            }
+            set
+            {
+                components = value;
+            }
         }
 
-        protected virtual void Dispose(bool disposing)
+        public IDAOProducte Productes
         {
-            if (!this.disposed)
+            get
             {
-                if (disposing)
-                {
-                    _context.Dispose(); // Tanca la connexió
-                }
+                return productes;
             }
-            this.disposed = true;
+            set
+            {
+                productes = value;
+            }
         }
+
+        public IDAOProveedor Proveedors
+        {
+            get
+            {
+                return proveedors;
+            }
+            set
+            {
+                proveedors = value;
+            }
+        }
+
+        public IDAOMunicipiProvincia MunicipiProvincia
+        {
+            get
+            {
+                return municipiProvincia;
+            }
+            set
+            {
+                municipiProvincia = value;
+            }
+        }
+
+        public IDAOUsuari Usuaris
+        {
+            get
+            {
+                return usuaris;
+            }
+            set
+            {
+                usuaris = value;
+            }
+
+        }
+
+
     }
 }

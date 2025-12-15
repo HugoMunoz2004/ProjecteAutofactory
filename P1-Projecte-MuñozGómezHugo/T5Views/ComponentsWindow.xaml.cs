@@ -1,0 +1,150 @@
+﻿using P1_T4_DAOOracle;
+using P1_T4_Model;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace T5Views
+{
+    public partial class ComponentsWindow : Window
+    {
+        private List<Component> _totsElsComponents;
+        private List<Component> _componentsFiltrats;
+        private int _paginaActual = 1;
+        private int _elementsPerPagina = 12;
+        private int _totalPagines = 1;
+
+        public ComponentsWindow()
+        {
+            InitializeComponent();
+            CarregarDadesInicials();
+        }
+
+        private void CarregarDadesInicials()
+        {
+            try
+            {
+                OracleSQLFactory.getUWO(uow =>
+                {
+                    _totsElsComponents = uow.Components.getComponents();
+                });
+
+                _componentsFiltrats = _totsElsComponents;
+                ActualitzarDataGrid();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error carregant dades: " + ex.Message);
+            }
+        }
+
+        private void ActualitzarDataGrid()
+        {
+            if (_componentsFiltrats == null) return;
+
+            _totalPagines = (int)Math.Ceiling((double)_componentsFiltrats.Count / _elementsPerPagina);
+            if (_totalPagines == 0) _totalPagines = 1;
+
+            if (_paginaActual < 1) _paginaActual = 1;
+            if (_paginaActual > _totalPagines) _paginaActual = _totalPagines;
+
+            var registresPagina = _componentsFiltrats
+                                  .Skip((_paginaActual - 1) * _elementsPerPagina)
+                                  .Take(_elementsPerPagina)
+                                  .ToList();
+
+            dgComponents.ItemsSource = registresPagina;
+            txtPaginacio.Text = $"{_paginaActual} / {_totalPagines}";
+
+            btnAnterior.IsEnabled = _paginaActual > 1;
+            btnSeguent.IsEnabled = _paginaActual < _totalPagines;
+        }
+
+        private void txtCerca_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            string textCerca = txtCerca.Text.ToLower().Trim();
+
+            if (string.IsNullOrEmpty(textCerca))
+            {
+                _componentsFiltrats = _totsElsComponents;
+            }
+            else
+            {
+                _componentsFiltrats = _totsElsComponents.Where(c =>
+                    c.Nom.ToLower().Contains(textCerca) ||
+                    c.Codi.ToString().Contains(textCerca)
+                ).ToList();
+            }
+
+            _paginaActual = 1;
+            ActualitzarDataGrid();
+        }
+
+        // Navegació i Botons
+        private void btnAnterior_Click(object sender, RoutedEventArgs e) { if (_paginaActual > 1) { _paginaActual--; ActualitzarDataGrid(); } }
+        private void btnSeguent_Click(object sender, RoutedEventArgs e) { if (_paginaActual < _totalPagines) { _paginaActual++; ActualitzarDataGrid(); } }
+
+        private void btnNavProductes_Click(object sender, RoutedEventArgs e)
+        {
+            ProductesWindow w = new ProductesWindow();
+            w.Show();
+            this.Close();
+        }
+
+        private void btnSortir_Click(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show("Vols tancar la sessió?", "Sortir", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            {
+                LoginWindow login = new LoginWindow();
+                login.Show();
+                this.Close();
+            }
+        }
+
+        // --- CRUD ---
+        private void btnAfegir_Click(object sender, RoutedEventArgs e)
+        {
+            ComponentEditorWindow editor = new ComponentEditorWindow();
+            editor.ShowDialog();
+            CarregarDadesInicials();
+        }
+
+        private void btnModificar_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgComponents.SelectedItem is Component selected)
+            {
+                ComponentEditorWindow editor = new ComponentEditorWindow(selected);
+                editor.ShowDialog();
+                CarregarDadesInicials();
+            }
+            else MessageBox.Show("Selecciona un component per modificar.");
+        }
+
+        private void btnEliminar_Click(object sender, RoutedEventArgs e)
+        {
+            if (dgComponents.SelectedItem is Component selected)
+            {
+                if (MessageBox.Show($"Eliminar '{selected.Nom}'?", "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                {
+                    try
+                    {
+                        OracleSQLFactory.getUWO(uow =>
+                        {
+                            uow.Components.deleteComponent(selected.Codi);
+                            uow.Commit();
+                        });
+                        MessageBox.Show("Component eliminat.");
+                        CarregarDadesInicials();
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("No es pot eliminar: " + ex.Message);
+                    }
+                }
+            }
+            else MessageBox.Show("Selecciona un component.");
+        }
+    }
+}

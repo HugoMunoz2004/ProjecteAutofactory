@@ -314,11 +314,11 @@ namespace P1_T4_DAOOracle
         {
             return new Producte
             {
-                Codi = Convert.ToInt32(reader["it_codi"]),
-                Nom = reader["it_nom"].ToString(),
-                Descripcio = reader["it_desc"].ToString(),
-                Stock = Convert.ToInt32(reader["it_stock"]),
-                UrlFoto = reader["it_url_foto"].ToString()
+                Codi = reader["it_codi"] == DBNull.Value ? 0 : Convert.ToInt32(reader["it_codi"]),
+                Nom = reader["it_nom"] == DBNull.Value ? "" : reader["it_nom"].ToString(),
+                Descripcio = reader["it_desc"] == DBNull.Value ? "" : reader["it_desc"].ToString(),
+                Stock = reader["it_stock"] == DBNull.Value ? 0 : Convert.ToInt32(reader["it_stock"]),
+                UrlFoto = reader["it_url_foto"] == DBNull.Value ? null : reader["it_url_foto"].ToString()
             };
         }
     }

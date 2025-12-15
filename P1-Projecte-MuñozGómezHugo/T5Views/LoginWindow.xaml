@@ -1,0 +1,77 @@
+﻿<Window x:Class="T5Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Inici de Sessió - AutoFactory" Height="500" Width="800"
+        WindowStartupLocation="CenterScreen"
+        Background="#F0F2F5">
+
+    <Grid>
+        <Border Background="White" 
+                CornerRadius="15" 
+                Padding="40" 
+                HorizontalAlignment="Center" 
+                VerticalAlignment="Center"
+                Width="400">
+
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="15" ShadowDepth="5" Opacity="0.2" Color="Gray"/>
+            </Border.Effect>
+
+            <StackPanel>
+                <Image Source="/Media/Logo.jpg" 
+                       Height="100" Margin="0,0,0,20"/>
+
+                <TextBlock Text="Benvingut" 
+                           FontSize="26" 
+                           FontWeight="Bold" 
+                           HorizontalAlignment="Center" 
+                           Foreground="#333" Margin="0,0,0,5"/>
+
+                <TextBlock Text="Inicia sessió per continuar" 
+                           FontSize="14" 
+                           Foreground="Gray" 
+                           HorizontalAlignment="Center" Margin="0,0,0,25"/>
+
+                <Label Content="Usuari:" FontWeight="SemiBold"/>
+                <TextBox x:Name="txtUsuari" 
+                         Height="35" 
+                         VerticalContentAlignment="Center" 
+                         Padding="5" 
+                         Margin="0,0,0,15"/>
+
+                <Label Content="Contrasenya:" FontWeight="SemiBold"/>
+                <PasswordBox x:Name="txtPassword" 
+                             Height="35" 
+                             VerticalContentAlignment="Center" 
+                             Padding="5" 
+                             Margin="0,0,0,25"/>
+
+                <Button x:Name="btnLogin" Click="btnLogin_Click"
+                        Content="ENTRAR" 
+                        Height="45" 
+                        Background="#007ACC" 
+                        Foreground="White" 
+                        FontSize="16" 
+                        FontWeight="Bold"
+                        BorderThickness="0" 
+                        Cursor="Hand">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="5"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+
+                <TextBlock x:Name="lblError" 
+                           Text="Usuari o contrasenya incorrectes" 
+                           Foreground="Red" 
+                           HorizontalAlignment="Center" 
+                           Margin="0,15,0,0" 
+                           Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

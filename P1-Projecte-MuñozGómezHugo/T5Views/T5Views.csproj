@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net7.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Media\Logo.jpg" />
+    <None Remove="Media\SplashScreen.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\P1-T4-DAOOracle\P1-T4-DAOOracle.csproj" />
+    <ProjectReference Include="..\P1-T4-IDAO\P1-T4-IDAO.csproj" />
+    <ProjectReference Include="..\P1-T4-Model\P1-T4-Model.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Media\Logo.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <SplashScreen Include="Media\SplashScreen.jpg" />
+  </ItemGroup>
+
+</Project>

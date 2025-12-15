@@ -125,11 +125,11 @@ namespace P1_T4_DAOOracle
             var p = new Proveidor
             {
                 Codi = Convert.ToInt32(reader["pv_codi"]),
-                Cif = reader["pv_CIF"].ToString(),
-                RaoSocial = reader["pv_rao_social"].ToString(),
-                LineaAdrecaFacturacio = reader["pv_lin_adre_fac"].ToString(),
-                PersonaContacte = reader["pv_persona_contacte"].ToString(),
-                TelefonContacte = reader["pv_telef_contacte"].ToString(),
+                Cif = reader["pv_CIF"] == DBNull.Value ? "" : reader["pv_CIF"].ToString(),
+                RaoSocial = reader["pv_rao_social"] == DBNull.Value ? "Sense Nom" : reader["pv_rao_social"].ToString(),
+                LineaAdrecaFacturacio = reader["pv_lin_adre_fac"] == DBNull.Value ? "" : reader["pv_lin_adre_fac"].ToString(),
+                PersonaContacte = reader["pv_persona_contacte"] == DBNull.Value ? "" : reader["pv_persona_contacte"].ToString(),
+                TelefonContacte = reader["pv_telef_contacte"] == DBNull.Value ? "" : reader["pv_telef_contacte"].ToString(),
                 Municipi = mun
             };
 
