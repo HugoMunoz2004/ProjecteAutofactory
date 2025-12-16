@@ -126,25 +126,55 @@ namespace T5Views
         {
             if (dgComponents.SelectedItem is Component selected)
             {
-                if (MessageBox.Show($"Eliminar '{selected.Nom}'?", "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                try
                 {
-                    try
+                    List<string> productesAfectats = new List<string>();
+                    OracleSQLFactory.getUWO(uow =>
+                    {
+                        productesAfectats = uow.Components.GetNomsProductesQueUtilitzen(selected.Codi);
+                    });
+
+                    if (productesAfectats.Count > 0)
+                    {
+                        string llistaNoms = string.Join("\n   • ", productesAfectats);
+
+                        if (productesAfectats.Count > 5)
+                            llistaNoms += $"\n   ... i {productesAfectats.Count - 5} més.";
+
+                        MessageBox.Show($"No pots eliminar el component '{selected.Nom}' perquè actualment forma part de la composició dels següents productes:\n\n" +
+                                        $"   • {llistaNoms}\n\n" +
+                                        "Per eliminar aquest component, primer has de treure'l de la recepta d'aquests productes.",
+                                        "Operació Bloquejada",
+                                        MessageBoxButton.OK,
+                                        MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    // 3. Si arribem aquí, no s'utilitza enlloc. Confirmació normal.
+                    if (MessageBox.Show($"Estàs segur que vols eliminar '{selected.Nom}'?",
+                                        "Confirmar Eliminació",
+                                        MessageBoxButton.YesNo,
+                                        MessageBoxImage.Question) == MessageBoxResult.Yes)
                     {
                         OracleSQLFactory.getUWO(uow =>
                         {
                             uow.Components.deleteComponent(selected.Codi);
                             uow.Commit();
                         });
-                        MessageBox.Show("Component eliminat.");
+
+                        MessageBox.Show("Component eliminat correctament.", "Informació", MessageBoxButton.OK, MessageBoxImage.Information);
                         CarregarDadesInicials();
                     }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("No es pot eliminar: " + ex.Message);
-                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error inesperat a l'intentar eliminar: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
-            else MessageBox.Show("Selecciona un component.");
+            else
+            {
+                MessageBox.Show("Selecciona un component de la llista per eliminar.", "Avís", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
         }
     }
 }

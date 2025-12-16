@@ -12,7 +12,7 @@ namespace P1_T4_Model
         public String Nom { get; set; }
         public String Descripcio { get; set; }
         public int Stock { get; set; }
-        public string UrlFoto { get; set; }
+        public byte[] Foto { get; set; }
 
         public Item() { }
     }

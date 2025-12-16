@@ -3,10 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:T5Views"
         mc:Ignorable="d"
         Title="AutoFactory - Gestió de Components" Height="700" Width="1100"
         WindowStartupLocation="CenterScreen" Background="#E3F2FD">
+
     <Window.Resources>
+        <local:ByteArrayToImageConverter x:Key="ByteToImageConv"/>
+
         <Style x:Key="MenuButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="White"/>
@@ -225,20 +229,22 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Codi" Binding="{Binding Codi}" Width="80" FontWeight="Bold"/>
 
+                        <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*"/>
+
+                        <DataGridTextColumn Header="Preu mig (€)" Binding="{Binding PreuMig, StringFormat=N2}" Width="100"/>
+
+                        <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="80"/>
+
                         <DataGridTemplateColumn Header="Imatge" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border CornerRadius="4" ClipToBounds="True" Width="40" Height="40">
-                                        <Image Source="{Binding UrlFoto, TargetNullValue='/Media/no_image.png'}" Stretch="UniformToFill"/>
+                                        <Image Source="{Binding Foto, Converter={StaticResource ByteToImageConv}}" Stretch="UniformToFill"/>
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
-                        <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*"/>
-                        <DataGridTextColumn Header="Preu (€)" Binding="{Binding PreuMig, StringFormat=N2}" Width="100"/>
-                        <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="80"/>
-                        <DataGridTextColumn Header="Unitat" Binding="{Binding UnitatMesura}" Width="100"/>
                     </DataGrid.Columns>
                 </DataGrid>
 

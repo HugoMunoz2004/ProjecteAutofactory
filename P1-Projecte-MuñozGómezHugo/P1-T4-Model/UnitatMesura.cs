@@ -1,17 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace P1_T4_Model
+﻿namespace P1_T4_Model
 {
-    public enum UnitatMesura : int
+    public class UnitatMesura
     {
-        Unitats = 1,
-        Kit = 2,
-        Peça = 3,
-        Conjunt = 4,
-        Mànega = 5
+        public int Codi { get; set; } // UM_CODI
+        public string Nom { get; set; } // UM_NOM
+
+        // Opcional: Per si vols que surti maco al ComboBox sense DisplayMemberPath (per defecte)
+        public override string ToString()
+        {
+            return Nom;
+        }
     }
 }

@@ -1,22 +1,34 @@
 ﻿<Window x:Class="T5Views.ComponentEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Editor de Component" Height="500" Width="450"
+        xmlns:local="clr-namespace:T5Views"
+        Title="Editor de Component" Height="700" Width="500"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="#E3F2FD">
+
+    <Window.Resources>
+        <local:ByteArrayToImageConverter x:Key="ByteToImageConverter"/>
+    </Window.Resources>
 
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock x:Name="txtTitol" Text="Nou Component" FontSize="22" FontWeight="Bold" Foreground="#1565C0" Margin="0,0,0,20"/>
 
         <StackPanel Grid.Row="1">
-            <TextBlock Text="Nom del component:" FontWeight="SemiBold"/>
-            <TextBox x:Name="txtNom" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+
+            <TextBlock Text="Nom del component (*):" FontWeight="SemiBold"/>
+            <TextBox x:Name="txtNom" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center" BorderBrush="Gray"/>
+            
+            <TextBlock Text="Descripció:" FontWeight="SemiBold"/>
+            <TextBox x:Name="txtDescripcio" Height="60" Margin="0,5,0,15" 
+         TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" 
+         VerticalContentAlignment="Top" BorderBrush="Gray"/>
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -24,27 +36,82 @@
                     <ColumnDefinition Width="10"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
+
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Preu (€):" FontWeight="SemiBold"/>
-                    <TextBox x:Name="txtPreu" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+                    <TextBlock Text="Preu Mitjà (€):" FontWeight="SemiBold"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="txtPreu" Grid.Column="0" Height="30" Margin="0,5,5,15" 
+                                 VerticalContentAlignment="Center" BorderBrush="Gray"
+                                 IsReadOnly="True" Background="#F5F5F5"
+                                 ToolTip="El preu es calcula automàticament."/>
+                        <Button x:Name="btnGestioPreus" Grid.Column="1" Content="⚙️" 
+                                Click="btnGestioPreus_Click" Height="30" Width="30" Margin="0,5,0,15"
+                                ToolTip="Gestionar preus per proveïdor"/>
+                    </Grid>
                 </StackPanel>
+
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="Stock:" FontWeight="SemiBold"/>
-                    <TextBox x:Name="txtStock" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+                    <TextBlock Text="Stock (*):" FontWeight="SemiBold"/>
+                    <TextBox x:Name="txtStock" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center" BorderBrush="Gray"/>
                 </StackPanel>
             </Grid>
 
             <TextBlock Text="Unitat de Mesura:" FontWeight="SemiBold"/>
-            <ComboBox x:Name="cboUnitat" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+                <ComboBox x:Name="cboUnitat" 
+              Height="30" Margin="0,5,0,15" 
+              VerticalContentAlignment="Center"
+              DisplayMemberPath="Nom" 
+              SelectedValuePath="Codi"
+              BorderBrush="Gray"/>
 
-            <TextBlock Text="Codi Fabricant (Opcional):" FontWeight="SemiBold"/>
-            <TextBox x:Name="txtFabricant" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+            <TextBlock Text="Fabricant (*):" FontWeight="SemiBold"/>
+            <ComboBox x:Name="cboFabricant" 
+                      IsEditable="True" 
+                      StaysOpenOnEdit="True"
+                      IsTextSearchEnabled="False"
+                      DisplayMemberPath="RaoSocial" 
+                      SelectedValuePath="Codi"
+                      Height="30" Margin="0,5,0,15" 
+                      VerticalContentAlignment="Center"
+                      KeyUp="cboFabricant_KeyUp"
+                      BorderBrush="Gray"
+                      ToolTip="Escriu per cercar un proveïdor..."/>
 
-            <TextBlock Text="URL Foto:" FontWeight="SemiBold"/>
-            <TextBox x:Name="txtFoto" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center"/>
+            <TextBlock Text="Fotografia:" FontWeight="SemiBold"/>
+            <Grid Margin="0,5,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="100" Height="100" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Margin="0,0,15,0" Background="#FAFAFA">
+                    <Image x:Name="imgPreview" Stretch="Uniform" ClipToBounds="True"/>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="📁 Seleccionar Foto..." Click="btnPujarFoto_Click" 
+                            Height="30" Margin="0,0,0,10" Background="White" BorderBrush="#BBB"/>
+
+                    <Button Content="❌ Esborrar Foto" Click="btnEsborrarFoto_Click" 
+                            Height="30" Background="#FFEBEE" Foreground="#D32F2F" BorderBrush="#FFCDD2"/>
+                </StackPanel>
+            </Grid>
+
         </StackPanel>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <TextBlock Grid.Row="2" x:Name="lblEstat" 
+                   Text="" 
+                   Foreground="#D32F2F" 
+                   FontWeight="Bold" 
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Right"
+                   Margin="0,10,0,10"/>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Cancel·lar" IsCancel="True" Height="35" Width="100" Margin="0,0,10,0" Background="White" BorderBrush="#BBB"/>
             <Button Content="Guardar" Click="btnGuardar_Click" Height="35" Width="100" Background="#1565C0" Foreground="White" FontWeight="Bold"/>
         </StackPanel>

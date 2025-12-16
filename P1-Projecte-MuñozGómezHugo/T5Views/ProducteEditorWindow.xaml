@@ -1,0 +1,198 @@
+﻿<Window x:Class="T5Views.ProducteEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:T5Views"
+        Title="Editor de Producte" Height="750" Width="1000"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="#E3F2FD">
+
+    <Window.Resources>
+        <local:ByteArrayToImageConverter x:Key="ByteToImageConverter"/>
+
+        <Style x:Key="DialogButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="35"/>
+            <Setter Property="Padding" Value="15,0"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Border Background="White" CornerRadius="10">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="15" ShadowDepth="0" Opacity="0.1" Color="Black"/>
+            </Border.Effect>
+
+            <Grid Margin="25">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                    <TextBlock Text="✏️" FontSize="24" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="txtTitol" Text="Nou Producte" FontSize="24" FontWeight="Bold" Foreground="#1565C0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Grid Grid.Row="1" Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="30"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Nom del producte (*):" FontWeight="SemiBold" Foreground="#555"/>
+                        <TextBox x:Name="txtNom" Height="30" Margin="0,5,0,15" VerticalContentAlignment="Center" BorderBrush="#BBB" TextChanged="txtNom_TextChanged"/>
+
+                        <TextBlock Text="Descripció:" FontWeight="SemiBold" Foreground="#555"/>
+                        <TextBox x:Name="txtDescripcio" Height="60" Margin="0,5,0,15" TextWrapping="Wrap" VerticalContentAlignment="Top" BorderBrush="#BBB"/>
+
+                        <TextBlock Text="Stock (*):" FontWeight="SemiBold" Foreground="#555"/>
+                        <TextBox x:Name="txtStock" Height="30" Width="120" HorizontalAlignment="Left" Margin="0,5,0,0" VerticalContentAlignment="Center" BorderBrush="#BBB"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Fotografia:" FontWeight="SemiBold" Foreground="#555" Margin="0,0,0,5"/>
+                        <Border Height="140" BorderBrush="#DDD" BorderThickness="1" CornerRadius="5" Background="#FAFAFA" Margin="0,0,0,10">
+                            <Image x:Name="imgPreview" Stretch="Uniform" ClipToBounds="True"/>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="📂 Pujar" Click="btnPujarFoto_Click" 
+                                    Style="{StaticResource DialogButtonStyle}" Background="White" BorderBrush="#BBB" Foreground="#555"/>
+
+                            <Button Content="❌ Esborrar" Click="btnEsborrarFoto_Click" 
+                                    Style="{StaticResource DialogButtonStyle}" Background="#FFEBEE" BorderBrush="#FFCDD2" Foreground="#D32F2F"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="2" Margin="0,0,0,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <GroupBox Grid.Column="0" Header=" Ingredients (BOM) " FontWeight="Bold" BorderBrush="#90CAF9" Foreground="#1565C0">
+                        <Grid Margin="10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Cercar Component:" FontSize="11" Foreground="Gray" Margin="0,0,0,2"/>
+                                    <ComboBox x:Name="cboComponents" 
+                                              IsEditable="True" StaysOpenOnEdit="True" IsTextSearchEnabled="False"
+                                              KeyUp="cboComponents_KeyUp"
+                                              DisplayMemberPath="Nom" SelectedValuePath="Codi" 
+                                              Height="30" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Quantitat:" FontSize="11" Foreground="Gray" Margin="0,0,0,2"/>
+                                    <TextBox x:Name="txtQuantitatBOM" Text="1" Height="30" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="4" Content="⬇️ Afegir" Click="btnAfegirComponentBOM_Click" 
+                                        Height="30" VerticalAlignment="Bottom" Width="80"
+                                        Background="#E8F5E9" BorderBrush="#4CAF50" Foreground="#2E7D32" FontWeight="Bold"
+                                        Cursor="Hand">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+
+                            <DataGrid Grid.Row="1" x:Name="dgBOM" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                      Background="White" BorderBrush="#EEE" BorderThickness="1" HeadersVisibility="Column"
+                                      GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#F5F5F5" RowHeight="35">
+                                <DataGrid.Resources>
+                                    <Style TargetType="DataGridColumnHeader">
+                                        <Setter Property="Background" Value="#F5F5F5"/>
+                                        <Setter Property="Padding" Value="5,8"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                        <Setter Property="BorderBrush" Value="#DDD"/>
+                                    </Style>
+                                </DataGrid.Resources>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Component" Binding="{Binding ComponentNom}" Width="*"/>
+                                    <DataGridTextColumn Header="Qt." Binding="{Binding Quantitat}" Width="50" FontWeight="Bold"/>
+                                    <DataGridTemplateColumn Width="50">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="🗑️" Click="btnEliminarLiniaBOM_Click" Background="Transparent" BorderThickness="0" Cursor="Hand" Foreground="#E53935"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </GroupBox>
+
+                    <GroupBox Grid.Column="2" Header=" Estructura Visual " FontWeight="Bold" BorderBrush="#CE93D8" Foreground="#7B1FA2">
+                        <TreeView x:Name="treeBOM" Margin="5" BorderThickness="0" FontSize="13">
+                            <TreeView.Resources>
+                                <Style TargetType="TreeViewItem">
+                                    <Setter Property="IsExpanded" Value="True"/>
+                                    <Setter Property="Padding" Value="3"/>
+                                </Style>
+                            </TreeView.Resources>
+                        </TreeView>
+                    </GroupBox>
+                </Grid>
+
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+
+                    <TextBlock x:Name="lblCostTotal" Text="Cost Materials: 0,00 €" 
+               VerticalAlignment="Center" Margin="0,0,20,0" 
+               FontSize="14" FontWeight="Bold" Foreground="#455A64"/>
+
+                    <TextBlock x:Name="lblEstat" Text="" Foreground="#D32F2F" VerticalAlignment="Center" Margin="0,0,20,0" FontWeight="Bold"/>
+
+                    <Button Content="Cancel·lar" IsCancel="True" Click="btnCancelar_Click"
+            Style="{StaticResource DialogButtonStyle}" Background="White" BorderBrush="#BBB" Foreground="#555" Width="100"/>
+
+                    <Button Content="💾 Guardar Producte" Click="btnGuardar_Click" 
+            Style="{StaticResource DialogButtonStyle}" Background="#1565C0" BorderThickness="0" Foreground="White" Width="160"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

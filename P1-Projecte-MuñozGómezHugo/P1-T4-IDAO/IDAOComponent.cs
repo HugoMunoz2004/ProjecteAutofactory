@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -42,5 +43,23 @@ namespace P1_T4_IDAO
         /// </summary>
         /// <param name="c">Objecte component amb les dades actualitzades.</param>
         void updateComponent(Component c);
+
+
+
+        bool ExisteixNomComponent(string nom, int idExcloure = 0);
+
+
+        bool ComponentEnUs(int idComponent);
+
+        DataTable getPreusProveidors(int idComponent);
+
+        void InsertPreuProveidor(int idComponent, int idProveidor, decimal preu);
+
+
+        void DeletePreuProveidor(int idComponent, int idProveidor);
+
+        List<UnitatMesura> getUnitatsMesura();
+
+        List<string> GetNomsProductesQueUtilitzen(int idComponent);
     }
 }

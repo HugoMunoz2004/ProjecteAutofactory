@@ -42,5 +42,12 @@ namespace P1_T4_IDAO
         /// </summary>
         /// <param name="p">Objecte producte amb les dades actualitzades.</param>
         void updateProducte(Producte p);
+
+
+        List<Item> GetPossiblesIngredients(int idExcloure);
+
+        Dictionary<Item, int> GetComposicioProducte(int idProducte);
+
+        bool ComprovarReferenciaCircular(int idPare, int idFill);
     }
 }

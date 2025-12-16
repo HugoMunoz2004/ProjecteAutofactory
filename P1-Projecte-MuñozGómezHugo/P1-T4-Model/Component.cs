@@ -10,8 +10,7 @@ namespace P1_T4_Model
     {
         public int CodiFabricant { get; set; }
         public decimal PreuMig { get; set; }
-        public UnitatMesura UnitatMesura { get; set; }
-
+        public int UnitatMesura { get; set; }
         public Component() { }
     }
 }

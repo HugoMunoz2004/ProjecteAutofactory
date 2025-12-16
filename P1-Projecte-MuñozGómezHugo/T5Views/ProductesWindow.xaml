@@ -1,12 +1,259 @@
 ﻿<Window x:Class="T5Views.ProductesWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:T5Views"
-        mc:Ignorable="d"
-        Title="ProductesWindow" Height="450" Width="800">
+        Title="AutoFactory - Gestió de Productes" Height="700" Width="1100"
+        WindowStartupLocation="CenterScreen" Background="#E3F2FD">
+
+    <Window.Resources>
+        <local:ByteArrayToImageConverter x:Key="ByteToImageConv"/>
+
+        <Style x:Key="MenuButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Margin" Value="10,5"/>
+            <Setter Property="Height" Value="45"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" Margin="15,0,0,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#42A5F5"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#0D47A1"/>
+                                <Setter Property="Foreground" Value="#BBDEFB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CrudButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Width" Value="180"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="20">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="5" ShadowDepth="2" Opacity="0.2"/>
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PaginationButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#90CAF9"/>
+            <Setter Property="Foreground" Value="#1565C0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#E3F2FD"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid>
-        
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#1565C0">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="20,30,0,40">
+                    <TextBlock Text="AutoFactory" FontSize="24" FontWeight="Bold" Foreground="White"/>
+                </StackPanel>
+
+                <TextBlock Text="NAVEGACIÓ" FontSize="12" Foreground="#BBDEFB" Margin="20,0,0,5" FontWeight="Bold"/>
+
+                <Button Content="🚙  Gestió de Productes" IsEnabled="False" Style="{StaticResource MenuButtonStyle}"/>
+                <Button Content="⚙️  Gestió de Components" Click="btnNavComponents_Click" Style="{StaticResource MenuButtonStyle}"/>
+
+                <Border Background="#1E88E5" Height="1" Margin="20,20,20,20"/>
+
+                <Button Content="🚪  Sortir" Click="btnSortir_Click" Style="{StaticResource MenuButtonStyle}" Foreground="#FFCDD2"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Margin="20" Background="White" CornerRadius="15">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="15" ShadowDepth="0" Opacity="0.1" Color="Black"/>
+            </Border.Effect>
+
+            <Grid Margin="30">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,25">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Gestió de Productes" FontSize="26" FontWeight="Bold" Foreground="#0D47A1"/>
+                        <TextBlock Text="Administra els productes finals i el seu muntatge" FontSize="14" Foreground="Gray" Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Background="#F5F5F5" CornerRadius="20" Height="40" Width="320" VerticalAlignment="Center">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="40"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="🔍" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="Gray"/>
+                            <TextBox x:Name="txtCerca" Grid.Column="1"
+                                     VerticalContentAlignment="Center"
+                                     Background="Transparent" BorderThickness="0"
+                                     TextChanged="txtCerca_TextChanged"
+                                     Tag="Cerca..." FontSize="14"/>
+                            <TextBlock Grid.Column="1" Text="Cerca per nom o codi..." 
+                                       VerticalAlignment="Center" Foreground="#AAA" IsHitTestVisible="False" Margin="2,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=txtCerca}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,20">
+                    <Button x:Name="btnAfegir" Content="+ Nou Producte" Click="btnAfegir_Click" 
+                            Style="{StaticResource CrudButtonStyle}" Background="#4CAF50"/>
+
+                    <Button x:Name="btnModificar" Content="✏️ Modificar" Click="btnModificar_Click"
+                            Style="{StaticResource CrudButtonStyle}" Background="#FFB300" Foreground="White"/>
+
+                    <Button x:Name="btnEliminar" Content="🗑️ Eliminar" Click="btnEliminar_Click"
+                            Style="{StaticResource CrudButtonStyle}" Background="#EF5350"/>
+
+                    <Button x:Name="btnGenerarBOM" Content="📄 Generar BOM" Click="btnGenerarBOM_Click"
+                            Style="{StaticResource CrudButtonStyle}" Background="#7E57C2" Margin="0,0,0,0"
+                            ToolTip="Generar informe PDF amb la composició del producte" Width="140"/>
+                </StackPanel>
+
+                <DataGrid x:Name="dgProductes" Grid.Row="2" 
+                          AutoGenerateColumns="False" 
+                          CanUserAddRows="False" 
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          Background="White" 
+                          BorderThickness="1" BorderBrush="#E0E0E0"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE"
+                          RowBackground="White" AlternatingRowBackground="#FAFAFA"
+                          SelectionMode="Single"
+                          RowHeight="50"
+                          FontSize="14">
+
+                    <DataGrid.Resources>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#1976D2"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Padding" Value="10,12"/>
+                            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+                            <Setter Property="BorderBrush" Value="#1565C0"/>
+                        </Style>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Padding" Value="10,0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="DataGridCell">
+                                        <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                                            <ContentPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#E3F2FD"/>
+                                    <Setter Property="Foreground" Value="Black"/>
+                                    <Setter Property="BorderThickness" Value="0"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Resources>
+
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Codi" Binding="{Binding Codi}" Width="80" FontWeight="Bold"/>
+
+                        <DataGridTextColumn Header="Nom Producte" Binding="{Binding Nom}" Width="250" FontWeight="SemiBold"/>
+
+                        <DataGridTextColumn Header="Descripció" Binding="{Binding Descripcio}" Width="*"/>
+
+                        <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="80"/>
+
+                        <DataGridTemplateColumn Header="Imatge" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="4" ClipToBounds="True" Width="40" Height="40">
+                                        <Image Source="{Binding Foto, Converter={StaticResource ByteToImageConv}}" Stretch="UniformToFill"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+                    <Button x:Name="btnAnterior" Content="&lt;" Click="btnAnterior_Click" Style="{StaticResource PaginationButtonStyle}"/>
+                    <TextBlock x:Name="txtPaginacio" Text="1 / 1" VerticalAlignment="Center" FontSize="14" Foreground="#555" Margin="15,0"/>
+                    <Button x:Name="btnSeguent" Content="&gt;" Click="btnSeguent_Click" Style="{StaticResource PaginationButtonStyle}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>
