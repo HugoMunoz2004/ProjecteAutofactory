@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace T5Views
 {
@@ -172,19 +173,39 @@ namespace T5Views
             }
         }
 
-        private void btnGenerarBOM_Click(object sender, RoutedEventArgs e)
+        private async void btnGenerarBOM_Click(object sender, RoutedEventArgs e)
         {
+            // CORRECCIÓ: Declarem la variable 'btn' només una vegada al principi
+            Button btn = sender as Button;
+
             if (dgProductes.SelectedItem is Producte selected)
             {
-                // Aquí anirà la lògica de Jasper Reports més endavant
-                MessageBox.Show($"Generant BOM per a '{selected.Nom}'...\n(Funció pendent d'implementar amb JasperReports)",
-                                "Generar Informe",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
+                // 1. UI Feedback: Desactivar botó usant la variable ja creada
+                if (btn != null) btn.IsEnabled = false;
+
+                Mouse.OverrideCursor = Cursors.Wait;
+
+                try
+                {
+                    // 2. Cridar al servei
+                    JasperService servei = new JasperService();
+                    await servei.GenerarInformeBOM(selected.Codi);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Error JasperReports", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                finally
+                {
+                    // 3. Restaurar UI: Reutilitzem la mateixa variable 'btn'
+                    if (btn != null) btn.IsEnabled = true;
+
+                    Mouse.OverrideCursor = null;
+                }
             }
             else
             {
-                MessageBox.Show("Selecciona un producte primer.", "Avís");
+                MessageBox.Show("Selecciona un producte de la llista per generar el BOM.", "Avís", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
