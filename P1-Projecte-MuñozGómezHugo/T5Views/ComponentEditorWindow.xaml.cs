@@ -1,24 +1,31 @@
-﻿using Microsoft.Win32; // Necessari per OpenFileDialog
+﻿using Microsoft.Win32;
 using P1_T4_DAOOracle;
 using P1_T4_Model;
 using System;
 using System.Collections.Generic;
-using System.IO;       // Necessari per MemoryStream i File
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging; // Necessari per BitmapImage
+using System.Windows.Media.Imaging;
 
 namespace T5Views
 {
+    /// <summary>
+    /// Finestra de formulari per crear o editar Components.
+    /// Gestiona dades bàsiques, imatges (BLOB) i relacions amb proveïdors.
+    /// </summary>
     public partial class ComponentEditorWindow : Window
     {
         private Component _component;
         private bool _esEdicio;
         private List<Proveidor> _totsElsProveidors;
 
+        /// <summary>
+        /// Constructor per a CREAR un nou component.
+        /// </summary>
         public ComponentEditorWindow()
         {
             InitializeComponent();
@@ -26,12 +33,13 @@ namespace T5Views
             _esEdicio = false;
             txtTitol.Text = "Nou Component";
 
-            // Inicialitzem llista buida per evitar errors si falla la càrrega
             _totsElsProveidors = new List<Proveidor>();
-
             CarregarDadesMestres();
         }
 
+        /// <summary>
+        /// Constructor per a EDITAR un component existent.
+        /// </summary>
         public ComponentEditorWindow(Component c)
         {
             InitializeComponent();
@@ -39,23 +47,21 @@ namespace T5Views
             _esEdicio = true;
             txtTitol.Text = "Editar Component";
 
-            // Inicialitzem llista buida
             _totsElsProveidors = new List<Proveidor>();
-
             CarregarDadesMestres();
             OmplirDades();
         }
 
+        /// <summary>
+        /// Carrega les dades necessàries per als ComboBox (Unitats i Proveïdors).
+        /// </summary>
         private void CarregarDadesMestres()
         {
             try
             {
                 OracleSQLFactory.getUWO(uow =>
                 {
-                    // 1. Carreguem les Unitats des de la BBDD
                     cboUnitat.ItemsSource = uow.Components.getUnitatsMesura();
-
-                    // 2. Carreguem els Proveïdors (això ja ho tenies)
                     _totsElsProveidors = uow.Proveedors.getProveidors();
                 });
 
@@ -67,6 +73,9 @@ namespace T5Views
             }
         }
 
+        /// <summary>
+        /// Omple el formulari amb les dades de l'objecte que estem editant.
+        /// </summary>
         private void OmplirDades()
         {
             txtNom.Text = _component.Nom;
@@ -79,7 +88,7 @@ namespace T5Views
 
             cboFabricant.SelectedValue = _component.CodiFabricant;
 
-            // Carreguem la foto BLOB si n'hi ha
+            // Si té foto, la mostrem
             if (_component.Foto != null && _component.Foto.Length > 0)
             {
                 ActualitzarPreview(_component.Foto);
@@ -88,6 +97,9 @@ namespace T5Views
 
         // --- GESTIÓ DE LA FOTO (BLOB) ---
 
+        /// <summary>
+        /// Obre un selector de fitxers per carregar una imatge des del disc.
+        /// </summary>
         private void btnPujarFoto_Click(object sender, RoutedEventArgs e)
         {
             OpenFileDialog dlg = new OpenFileDialog();
@@ -99,16 +111,14 @@ namespace T5Views
                 {
                     byte[] bytesFoto = File.ReadAllBytes(dlg.FileName);
 
+                    // Validació de mida (Ex: Max 2MB per evitar bloquejos de BBDD)
                     if (bytesFoto.Length > 2 * 1024 * 1024)
                     {
                         MessageBox.Show("La imatge és massa gran. Màxim 2MB.", "Avís");
                         return;
                     }
 
-                    // 3. L'assignem al component
                     _component.Foto = bytesFoto;
-
-                    // 4. Mostrem la previsualització
                     ActualitzarPreview(bytesFoto);
                 }
                 catch (Exception ex)
@@ -124,6 +134,9 @@ namespace T5Views
             imgPreview.Source = null;
         }
 
+        /// <summary>
+        /// Genera un BitmapImage a partir dels bytes per mostrar-lo en la UI.
+        /// </summary>
         private void ActualitzarPreview(byte[] foto)
         {
             if (foto == null || foto.Length == 0)
@@ -139,9 +152,9 @@ namespace T5Views
                     var image = new BitmapImage();
                     image.BeginInit();
                     image.StreamSource = stream;
-                    image.CacheOption = BitmapCacheOption.OnLoad; // Carrega a memòria immediatament
+                    image.CacheOption = BitmapCacheOption.OnLoad; // Important per alliberar el stream
                     image.EndInit();
-                    image.Freeze(); // Necessari per evitar problemes de threads
+                    image.Freeze(); // Millora el rendiment
                     imgPreview.Source = image;
                 }
             }
@@ -151,22 +164,19 @@ namespace T5Views
             }
         }
 
-        // --- GESTIÓ DE PREUS ---
-
+        // --- GESTIÓ DE PREUS (Finestra filla) ---
         private void btnGestioPreus_Click(object sender, RoutedEventArgs e)
         {
-            // Només podem gestionar preus si el component ja existeix
             if (!_esEdicio || _component.Codi == 0)
             {
                 MessageBox.Show("Primer has de guardar el component per poder assignar-li preus.", "Avís");
                 return;
             }
 
-            // Obrim la finestra de gestió
             GestioPreusWindow finestraPreus = new GestioPreusWindow(_component.Codi);
             finestraPreus.ShowDialog();
 
-            // Al tornar, recarreguem el preu mig calculat pel trigger
+            // Recarreguem per si el trigger de BBDD ha actualitzat el preu mig
             RecarregarDadesComponent();
         }
 
@@ -190,9 +200,10 @@ namespace T5Views
             }
         }
 
-        // --- LÒGICA DE FILTRATGE DEL COMBOBOX ---
+        // --- LÒGICA DE FILTRATGE DEL COMBOBOX (Autocomplete) ---
         private void cboFabricant_KeyUp(object sender, KeyEventArgs e)
         {
+            // Ignorem tecles de navegació
             if (e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Enter) return;
 
             var cmb = (ComboBox)sender;
@@ -204,12 +215,13 @@ namespace T5Views
                 return;
             }
 
+            // Filtrem la llista original per nom
             var filtrats = _totsElsProveidors
                            .Where(p => p.RaoSocial != null && p.RaoSocial.ToLower().Contains(text.ToLower()))
                            .ToList();
 
             cmb.ItemsSource = filtrats;
-            cmb.IsDropDownOpen = true;
+            cmb.IsDropDownOpen = true; // Despleguem automàticament per mostrar resultats
         }
 
         // --- VALIDACIONS I GUARDAR ---
@@ -239,7 +251,7 @@ namespace T5Views
         {
             ResetValidacions();
 
-            // 1. Validacions de Camps
+            // 1. Validacions Bàsiques
             if (string.IsNullOrWhiteSpace(txtNom.Text))
             {
                 MarcarError(txtNom, "El nom és obligatori.");
@@ -250,31 +262,26 @@ namespace T5Views
                 MarcarError(txtNom, "El nom és massa llarg.");
                 return;
             }
-
             if (!int.TryParse(txtStock.Text, out int stock) || stock < 0)
             {
                 MarcarError(txtStock, "L'estoc ha de ser un enter vàlid i positiu.");
                 return;
             }
-
             if (cboFabricant.SelectedValue == null)
             {
                 MarcarError(cboFabricant, "Has de seleccionar un proveïdor vàlid de la llista.");
                 return;
             }
-
             if (cboUnitat.SelectedValue == null)
             {
                 MarcarError(cboUnitat, "Has de seleccionar una unitat de mesura.");
                 return;
             }
 
-            // 2. Validació de Duplicats (BBDD) i Guardar
+            // 2. Validació de Duplicats (Requereix BBDD)
             try
             {
                 bool nomDuplicat = false;
-
-                // Comprovem duplicats
                 OracleSQLFactory.getUWO(uow =>
                 {
                     if (uow.Components.ExisteixNomComponent(txtNom.Text.Trim(), _component.Codi))
@@ -289,18 +296,15 @@ namespace T5Views
                     return;
                 }
 
-                // 3. Assignació de dades al model
+                // 3. Assignació al Model
                 _component.Nom = txtNom.Text.Trim();
                 _component.Descripcio = txtDescripcio.Text;
                 _component.Stock = stock;
-
-                // --- CORRECCIÓ DE L'ERROR "Specified cast is not valid" ---
-                // Fem servir Convert.ToInt32 perquè el SelectedValue pot venir com a decimal/long des d'Oracle
+                // Important: Convertim el SelectedValue que ve com a object a Int32
                 _component.CodiFabricant = Convert.ToInt32(cboFabricant.SelectedValue);
                 _component.UnitatMesura = Convert.ToInt32(cboUnitat.SelectedValue);
-                // -----------------------------------------------------------
 
-                // 4. Guardar a la BBDD
+                // 4. Guardar
                 OracleSQLFactory.getUWO(uow =>
                 {
                     if (_esEdicio)

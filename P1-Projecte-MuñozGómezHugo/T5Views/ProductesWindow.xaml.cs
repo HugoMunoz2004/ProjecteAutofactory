@@ -9,12 +9,17 @@ using System.Windows.Input;
 
 namespace T5Views
 {
+    /// <summary>
+    /// Finestra de gestió de Productes. Permet llistar, cercar, paginar i accedir a les operacions CRUD.
+    /// També inclou la funcionalitat de generar informes PDF (JasperReports).
+    /// </summary>
     public partial class ProductesWindow : Window
     {
+        // Cache local per evitar consultes constants a BBDD durant el filtratge
         private List<Producte> _totsElsProductes;
         private List<Producte> _productesFiltrats;
 
-        // Variables de Paginació
+        // Variables per la paginació manual (Client-Side)
         private int _paginaActual = 1;
         private int _elementsPerPagina = 12;
         private int _totalPagines = 1;
@@ -25,16 +30,20 @@ namespace T5Views
             CarregarDadesInicials();
         }
 
+        /// <summary>
+        /// Carrega tots els productes des de la BBDD a la memòria local.
+        /// </summary>
         private void CarregarDadesInicials()
         {
             try
             {
                 OracleSQLFactory.getUWO(uow =>
                 {
-                    // Obtenim la llista bàsica de productes
+                    // Obtenim la llista bàsica de productes (sense carregar el BOM profund)
                     _totsElsProductes = uow.Productes.getProductes();
                 });
 
+                // Inicialment, la llista filtrada és igual a la total
                 _productesFiltrats = _totsElsProductes;
                 ActualitzarDataGrid();
             }
@@ -44,18 +53,22 @@ namespace T5Views
             }
         }
 
+        /// <summary>
+        /// Aplica la lògica de paginació sobre la llista filtrada i actualitza la taula.
+        /// </summary>
         private void ActualitzarDataGrid()
         {
             if (_productesFiltrats == null) return;
 
-            // Càlcul de paginació
+            // 1. Càlcul de pàgines totals (arrodoniment cap amunt)
             _totalPagines = (int)Math.Ceiling((double)_productesFiltrats.Count / _elementsPerPagina);
             if (_totalPagines == 0) _totalPagines = 1;
 
+            // 2. Control de límits de pàgina
             if (_paginaActual < 1) _paginaActual = 1;
             if (_paginaActual > _totalPagines) _paginaActual = _totalPagines;
 
-            // Tallem la llista per mostrar només la pàgina actual
+            // 3. Extracció dels registres de la pàgina actual (Skip/Take)
             var registresPagina = _productesFiltrats
                                     .Skip((_paginaActual - 1) * _elementsPerPagina)
                                     .Take(_elementsPerPagina)
@@ -63,13 +76,18 @@ namespace T5Views
 
             dgProductes.ItemsSource = registresPagina;
 
-            // Actualitzem controls visuals
+            // 4. Actualització de controls visuals (etiqueta i botons)
             txtPaginacio.Text = $"{_paginaActual} / {_totalPagines}";
             btnAnterior.IsEnabled = _paginaActual > 1;
             btnSeguent.IsEnabled = _paginaActual < _totalPagines;
         }
 
         // --- FILTRE DE CERCA ---
+
+        /// <summary>
+        /// Filtra la llista localment cada vegada que l'usuari escriu.
+        /// Cerca per Nom o per Codi.
+        /// </summary>
         private void txtCerca_TextChanged(object sender, TextChangedEventArgs e)
         {
             string textCerca = txtCerca.Text.ToLower().Trim();
@@ -86,7 +104,7 @@ namespace T5Views
                 ).ToList();
             }
 
-            _paginaActual = 1; // Tornem a la primera pàgina quan filtrem
+            _paginaActual = 1; // Tornem a la primera pàgina quan canviem el filtre
             ActualitzarDataGrid();
         }
 
@@ -124,7 +142,7 @@ namespace T5Views
         {
             ProducteEditorWindow editor = new ProducteEditorWindow();
             editor.ShowDialog();
-            CarregarDadesInicials(); // Recarreguem la taula al tornar
+            CarregarDadesInicials(); // Recarreguem la taula al tornar per veure els canvis
         }
 
         private void btnModificar_Click(object sender, RoutedEventArgs e)
@@ -145,6 +163,7 @@ namespace T5Views
         {
             if (dgProductes.SelectedItem is Producte selected)
             {
+                // Avís important: Eliminar un producte elimina el seu BOM en cascada
                 if (MessageBox.Show($"Estàs segur que vols eliminar el producte '{selected.Nom}'?\n\nATENCIÓ: S'eliminarà també la seva llista de materials (BOM).",
                                     "Confirmar Eliminació",
                                     MessageBoxButton.YesNo,
@@ -173,21 +192,23 @@ namespace T5Views
             }
         }
 
+        /// <summary>
+        /// Genera l'informe PDF (Fitxa Tècnica) del producte seleccionat utilitzant JasperReports.
+        /// </summary>
         private async void btnGenerarBOM_Click(object sender, RoutedEventArgs e)
         {
-            // CORRECCIÓ: Declarem la variable 'btn' només una vegada al principi
+            // Capturem el botó per deshabilitar-lo i evitar múltiples clics
             Button btn = sender as Button;
 
             if (dgProductes.SelectedItem is Producte selected)
             {
-                // 1. UI Feedback: Desactivar botó usant la variable ja creada
+                // 1. UI Feedback: Bloquegem la interfície
                 if (btn != null) btn.IsEnabled = false;
-
                 Mouse.OverrideCursor = Cursors.Wait;
 
                 try
                 {
-                    // 2. Cridar al servei
+                    // 2. Crida al servei REST (Operació Asíncrona)
                     JasperService servei = new JasperService();
                     await servei.GenerarInformeBOM(selected.Codi);
                 }
@@ -197,9 +218,8 @@ namespace T5Views
                 }
                 finally
                 {
-                    // 3. Restaurar UI: Reutilitzem la mateixa variable 'btn'
+                    // 3. Restaurar UI: Sempre reactivem els controls
                     if (btn != null) btn.IsEnabled = true;
-
                     Mouse.OverrideCursor = null;
                 }
             }

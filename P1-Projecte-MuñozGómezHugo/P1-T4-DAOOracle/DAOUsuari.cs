@@ -20,9 +20,13 @@ namespace P1_T4_DAOOracle
             _context = context;
         }
 
+        /// <summary>
+        /// Recupera un usuari pel seu login utilitzant SQL pur.
+        /// </summary>
         public Usuari GetUsuariByLogin(string login)
         {
             Usuari u = null;
+            // Obtenim la connexió subjacent d'EF Core
             var connexio = _context.Database.GetDbConnection();
             if (connexio.State == ConnectionState.Closed) connexio.Open();
 
@@ -31,6 +35,7 @@ namespace P1_T4_DAOOracle
             using (var cmd = connexio.CreateCommand())
             {
                 cmd.CommandText = sql;
+                // Enllacem la comanda a la transacció actual del context
                 cmd.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
 
                 Utils.CrearParametre(cmd, login, "login", DbType.String);
@@ -39,10 +44,12 @@ namespace P1_T4_DAOOracle
                 {
                     if (reader.Read())
                     {
+                        // Mapegem el resultat a l'objecte Usuari
                         u = new Usuari
                         {
                             Login = reader["US_LOGIN"].ToString(),
                             PasswordHash = reader["US_PASSWORD"].ToString(),
+                            // Comprovem nuls per evitar errors
                             NomComplet = reader["US_NOM_COMPLET"] == DBNull.Value
                              ? "Sense Nom"
                              : reader["US_NOM_COMPLET"].ToString()
@@ -53,6 +60,9 @@ namespace P1_T4_DAOOracle
             return u;
         }
 
+        /// <summary>
+        /// Insereix un registre a la taula d'historial d'accessos.
+        /// </summary>
         public void RegistrarAcces(string login)
         {
             var connexio = _context.Database.GetDbConnection();
@@ -65,10 +75,14 @@ namespace P1_T4_DAOOracle
                 cmd.CommandText = sql;
                 cmd.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
                 Utils.CrearParametre(cmd, login, "login", System.Data.DbType.String);
-                cmd.ExecuteNonQuery();
+
+                cmd.ExecuteNonQuery(); // Executa l'INSERT sense retornar dades
             }
         }
 
+        /// <summary>
+        /// Obté l'últim accés global al sistema (d'algú que no sigui jo).
+        /// </summary>
         public string ObtenirUltimAccesGlobal(string elMeuLogin)
         {
             string resultat = "Ningú abans que tu";
@@ -76,12 +90,13 @@ namespace P1_T4_DAOOracle
             var connexio = _context.Database.GetDbConnection();
             if (connexio.State == System.Data.ConnectionState.Closed) connexio.Open();
 
+            // SQL amb FETCH FIRST per obtenir només 1 registre
             string sql = @"SELECT h.HS_DATA, u.US_NOM_COMPLET 
-                   FROM US_HISTORIAL h
-                   JOIN US_USUARI u ON h.HS_US_LOGIN = u.US_LOGIN
-                   WHERE h.HS_US_LOGIN != :login
-                   ORDER BY h.HS_DATA DESC
-                   FETCH FIRST 1 ROWS ONLY";
+                    FROM US_HISTORIAL h
+                    JOIN US_USUARI u ON h.HS_US_LOGIN = u.US_LOGIN
+                    WHERE h.HS_US_LOGIN != :login
+                    ORDER BY h.HS_DATA DESC
+                    FETCH FIRST 1 ROWS ONLY";
 
             using (var cmd = connexio.CreateCommand())
             {

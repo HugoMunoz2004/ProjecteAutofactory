@@ -1,21 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace P1_T4_Model
+﻿namespace P1_T4_Model
 {
     public class Proveidor
     {
         public int Codi { get; set; }
-        public String Cif { get; set; }
-        public String RaoSocial { get; set; }
-        public String LineaAdrecaFacturacio { get; set; }
-        public String PersonaContacte { get; set; }
-        public String TelefonContacte { get; set; }
+        public string Cif { get; set; }
+        public string RaoSocial { get; set; }
+        public string LineaAdrecaFacturacio { get; set; }
+
+        // Dades de contacte
+        public string PersonaContacte { get; set; }
+        public string TelefonContacte { get; set; }
+
+        // Relació
         public Municipi Municipi { get; set; }
 
         public Proveidor() { }
+
+        public override string ToString() => RaoSocial;
     }
 }

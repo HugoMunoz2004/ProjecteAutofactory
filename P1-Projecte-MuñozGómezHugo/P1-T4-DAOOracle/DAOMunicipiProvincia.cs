@@ -9,17 +9,10 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace P1_T4_DAOOracle
 {
-    /// <summary>
-    /// Implementació Oracle per a l'accés a dades de Municipis i Províncies.
-    /// FA SERVIR DbContext PER GESTIONAR LA CONNEXIÓ I TRANSACCIÓ.
-    /// </summary>
     public class DAOMunicipiProvincia : IDAOMunicipiProvincia
     {
         private readonly OracleSQLContext _context;
 
-        /// <summary>
-        /// Constructor. Rep el DbContext del UnitOfWork.
-        /// </summary>
         public DAOMunicipiProvincia(OracleSQLContext context)
         {
             _context = context;
@@ -32,28 +25,23 @@ namespace P1_T4_DAOOracle
         {
             var llista = new List<Municipi>();
 
-            // Obtenim la connexió des del DbContext
             var connexio = _context.Database.GetDbConnection();
             if (connexio.State == System.Data.ConnectionState.Closed)
             {
                 connexio.Open();
             }
 
-            // Consulta SQL (sense canvis)
             string sql = @"SELECT m.mu_pr_codi, m.mu_num, m.mu_nom, 
                               p.pr_codi, p.pr_nom 
-                       FROM Municipi m 
-                       JOIN Provincia p ON m.mu_pr_codi = p.pr_codi
-                       ORDER BY p.pr_nom, m.mu_nom";
+                        FROM Municipi m 
+                        JOIN Provincia p ON m.mu_pr_codi = p.pr_codi
+                        ORDER BY p.pr_nom, m.mu_nom";
 
-            // Creem un DbCommand (genèric)
             using (var cmd = connexio.CreateCommand())
             {
                 cmd.CommandText = sql;
-                // Assignem la transacció des del DbContext
                 cmd.Transaction = _context.Database.CurrentTransaction?.GetDbTransaction();
 
-                // Executem amb un DbDataReader (genèric)
                 using (var reader = cmd.ExecuteReader())
                 {
                     while (reader.Read())
@@ -78,7 +66,7 @@ namespace P1_T4_DAOOracle
         }
 
         /// <summary>
-        /// Obté totes les províncies.
+        /// Obté totes les províncies ordenades alfabèticament.
         /// </summary>
         public List<Provincia> getProvincies()
         {

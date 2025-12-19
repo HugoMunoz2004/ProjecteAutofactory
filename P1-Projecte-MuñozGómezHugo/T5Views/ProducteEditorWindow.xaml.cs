@@ -13,20 +13,27 @@ using System.Windows.Media.Imaging; // Per BitmapImage
 
 namespace T5Views
 {
+    /// <summary>
+    /// Finestra d'edició de Productes. 
+    /// Permet modificar dades bàsiques i gestionar la composició (BOM) afegint/traient ingredients.
+    /// </summary>
     public partial class ProducteEditorWindow : Window
     {
         // Objecte principal que estem editant
         private Producte _producte;
         private bool _esEdicio;
 
-        // Llista de TOTS els ingredients possibles (Components + Altres Productes)
+        // Llista de TOTS els ingredients possibles (Components + Altres Productes) per al ComboBox
         private List<Item> _totsElsIngredients;
 
-        // Col·lecció enllaçada al DataGrid (Ingredients directes)
+        // Col·lecció enllaçada al DataGrid (Ingredients directes) que notifica canvis a la UI
         private ObservableCollection<LiniaBOMDisplay> _lignesBOM;
 
         // --- CONSTRUCTORS ---
 
+        /// <summary>
+        /// Constructor per a CREAR un nou producte.
+        /// </summary>
         public ProducteEditorWindow()
         {
             InitializeComponent();
@@ -36,10 +43,13 @@ namespace T5Views
             Inicialitzar();
         }
 
+        /// <summary>
+        /// Constructor per a EDITAR un producte existent.
+        /// </summary>
         public ProducteEditorWindow(Producte p)
         {
             InitializeComponent();
-            // Important: Carreguem el producte sencer (amb BOM) des de la BBDD
+            // Important: Carreguem el producte sencer (amb BOM) des de la BBDD per tenir les dades fresques
             CarregarProducteComplet(p.Codi);
 
             _esEdicio = true;
@@ -65,6 +75,7 @@ namespace T5Views
 
         private void Inicialitzar()
         {
+            // Inicialitzem la llista observable i la viclem al DataGrid
             _lignesBOM = new ObservableCollection<LiniaBOMDisplay>();
             dgBOM.ItemsSource = _lignesBOM;
 
@@ -72,14 +83,17 @@ namespace T5Views
             ActualitzarTreeView();
         }
 
+        /// <summary>
+        /// Carrega tots els items que poden ser ingredients, excloent el propi producte
+        /// per evitar referències circulars directes.
+        /// </summary>
         private void CarregarIngredientsDisponibles()
         {
             try
             {
                 OracleSQLFactory.getUWO(uow =>
                 {
-                    // Carreguem Components i Productes, excloent el producte actual (per evitar bucles)
-                    // Assegura't que el DAO 'GetPossiblesIngredients' fa el LEFT JOIN per portar el preu!
+                    // Obtenim la llista filtrada des del DAO
                     _totsElsIngredients = uow.Productes.GetPossiblesIngredients(_producte.Codi);
                 });
                 cboComponents.ItemsSource = _totsElsIngredients;
@@ -90,6 +104,9 @@ namespace T5Views
             }
         }
 
+        /// <summary>
+        /// Transfereix les dades del model (_producte) als controls de la interfície.
+        /// </summary>
         private void OmplirDades()
         {
             txtNom.Text = _producte.Nom;
@@ -99,7 +116,7 @@ namespace T5Views
             if (_producte.Foto != null && _producte.Foto.Length > 0)
                 MostrarFoto(_producte.Foto);
 
-            // Passem del Model (Diccionari) a la Vista (ObservableCollection)
+            // Convertim el Diccionari del Model a la Llista Observable per al DataGrid
             foreach (var item in _producte.ComposicioBOM)
             {
                 _lignesBOM.Add(new LiniaBOMDisplay
@@ -116,7 +133,7 @@ namespace T5Views
             RecalcularCostTotal();
         }
 
-        // --- FILTRE COMBOBOX ---
+        // --- FILTRE COMBOBOX (AUTOCOMPLETE) ---
 
         private void cboComponents_KeyUp(object sender, KeyEventArgs e)
         {
@@ -131,6 +148,7 @@ namespace T5Views
             }
             else
             {
+                // Filtre simple per nom o codi
                 cmb.ItemsSource = _totsElsIngredients
                     .Where(i => (i.Nom != null && i.Nom.ToLower().Contains(text)) ||
                                 i.Codi.ToString().Contains(text))
@@ -145,7 +163,7 @@ namespace T5Views
         {
             Item seleccio = cboComponents.SelectedItem as Item;
 
-            // Si l'usuari ha escrit el nom exacte però no ha clicat
+            // Suport per si l'usuari ha escrit el nom exacte però no ha seleccionat de la llista
             if (seleccio == null && !string.IsNullOrEmpty(cboComponents.Text))
             {
                 seleccio = _totsElsIngredients.FirstOrDefault(i =>
@@ -154,15 +172,17 @@ namespace T5Views
 
             if (seleccio != null && int.TryParse(txtQuantitatBOM.Text, out int quant) && quant > 0)
             {
-                // Comprovem si ja existeix a la llista
+                // Comprovem si l'ingredient ja existeix a la llista
                 var existent = _lignesBOM.FirstOrDefault(l => l.ComponentId == seleccio.Codi);
                 if (existent != null)
                 {
+                    // Si existeix, sumem la quantitat
                     existent.Quantitat += quant;
-                    dgBOM.Items.Refresh();
+                    dgBOM.Items.Refresh(); // Forcem refresc visual
                 }
                 else
                 {
+                    // Si no, afegim nova línia
                     _lignesBOM.Add(new LiniaBOMDisplay
                     {
                         ComponentId = seleccio.Codi,
@@ -173,7 +193,7 @@ namespace T5Views
                     });
                 }
 
-                // Actualitzem visualitzacions i càlculs
+                // Actualitzem l'arbre i el cost total
                 ActualitzarTreeView();
                 RecalcularCostTotal();
             }
@@ -185,6 +205,7 @@ namespace T5Views
 
         private void btnEliminarLiniaBOM_Click(object sender, RoutedEventArgs e)
         {
+            // Obtenim l'objecte vinculat a la fila del botó
             if (((Button)sender).DataContext is LiniaBOMDisplay linia)
             {
                 _lignesBOM.Remove(linia);
@@ -200,11 +221,11 @@ namespace T5Views
             decimal total = 0;
             try
             {
-                // Usem UnitOfWork perquè potser hem de consultar preus de fills a la BBDD
                 OracleSQLFactory.getUWO(uow =>
                 {
                     foreach (var linia in _lignesBOM)
                     {
+                        // Cridem al mètode recursiu per calcular el cost de cada línia (profunditat)
                         decimal costUnitari = CalcularCostItemRecursiu(uow, linia.ObjComponent);
                         total += costUnitari * linia.Quantitat;
                     }
@@ -243,7 +264,7 @@ namespace T5Views
             return 0;
         }
 
-        // --- TREEVIEW RECURSIU ---
+        // --- TREEVIEW RECURSIU (Visualització Jeràrquica) ---
 
         private void ActualitzarTreeView()
         {
@@ -272,7 +293,7 @@ namespace T5Views
                         {
                             var nodeFill = CrearNodeItem(linia.ComponentNom, linia.Quantitat, linia.IsSubProducte);
 
-                            // Si és sub-producte, busquem els seus fills (RECURSIÓ)
+                            // Si és sub-producte, busquem els seus fills (RECURSIÓ) per pintar l'arbre complet
                             if (linia.IsSubProducte)
                             {
                                 AfegirFillsRecursivament(uow, nodeFill, linia.ComponentId);
@@ -324,27 +345,32 @@ namespace T5Views
         private void btnGuardar_Click(object sender, RoutedEventArgs e)
         {
             lblEstat.Text = "";
+            // Validacions bàsiques
             if (string.IsNullOrWhiteSpace(txtNom.Text)) { MessageBox.Show("Nom obligatori"); return; }
             if (!int.TryParse(txtStock.Text, out int stock)) { MessageBox.Show("Stock invàlid"); return; }
 
             try
             {
+                // Assignació al Model
                 _producte.Nom = txtNom.Text.Trim();
                 _producte.Descripcio = txtDescripcio.Text;
                 _producte.Stock = stock;
 
+                // Reconstruïm el Diccionari BOM a partir de la llista visual
                 _producte.ComposicioBOM.Clear();
                 foreach (var l in _lignesBOM)
                 {
-                    // Si l'objecte original és null, creem un dummy amb l'ID
+                    // Si l'objecte original és null, creem un dummy amb l'ID per poder guardar
                     Item itemClau = l.ObjComponent ?? new Component { Codi = l.ComponentId };
                     _producte.ComposicioBOM.Add(itemClau, l.Quantitat);
                 }
 
+                // Persistència a BBDD
                 OracleSQLFactory.getUWO(uow =>
                 {
                     if (_esEdicio) uow.Productes.updateProducte(_producte);
                     else uow.Productes.insertProducte(_producte);
+
                     uow.Commit();
                 });
 
@@ -400,7 +426,7 @@ namespace T5Views
             this.Close();
         }
 
-        // Classe auxiliar
+        // Classe auxiliar per mostrar les dades al DataGrid de BOM de forma plana
         public class LiniaBOMDisplay
         {
             public int ComponentId { get; set; }

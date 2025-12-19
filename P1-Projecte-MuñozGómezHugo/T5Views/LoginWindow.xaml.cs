@@ -5,6 +5,10 @@ using P1_T4_Model;
 
 namespace T5Views
 {
+    /// <summary>
+    /// Finestra d'inici de sessió. Gestiona l'autenticació contra la base de dades
+    /// i la verificació segura de contrasenyes.
+    /// </summary>
     public partial class LoginWindow : Window
     {
         public LoginWindow()
@@ -12,12 +16,15 @@ namespace T5Views
             InitializeComponent();
         }
 
+        /// <summary>
+        /// Gestiona l'esdeveniment de clic al botó de Login.
+        /// </summary>
         private void btnLogin_Click(object sender, RoutedEventArgs e)
         {
             string loginInput = txtUsuari.Text;
             string passwordInput = txtPassword.Password;
 
-            // 1. Validació bàsica
+            // 1. Validació bàsica: Comprovem que els camps no estiguin buits
             if (string.IsNullOrWhiteSpace(loginInput) || string.IsNullOrWhiteSpace(passwordInput))
             {
                 lblError.Text = "Si us plau, omple tots els camps.";
@@ -25,6 +32,7 @@ namespace T5Views
                 return;
             }
 
+            // Amaguem errors previs i bloquegem el botó per evitar dobles clics
             lblError.Visibility = Visibility.Collapsed;
             btnLogin.IsEnabled = false;
 
@@ -33,16 +41,17 @@ namespace T5Views
                 bool loginCorrecte = false;
                 string nomComplet = "";
 
-                // 2. Connexió a BBDD mitjançant la Factory
+                // 2. Connexió a BBDD: Obrim una unitat de treball (Unit of Work)
                 OracleSQLFactory.getUWO(uow =>
                 {
-                    // Nota: Assegura't que al DAOUsuari el mètode es digui 'GetUsuariByLogin'
+                    // Recuperem l'usuari pel seu login (CASE INSENSITIVE habitualment gestionat pel DAO)
                     Usuari usuariBBDD = uow.Usuaris.GetUsuariByLogin(loginInput);
 
                     if (usuariBBDD != null)
                     {
-                        // 3. Verificació de contrasenya (Hash)
-                        // Si no tens BCrypt instal·lat, fes una comparació directa: if (passwordInput == usuariBBDD.PasswordHash)
+                        // 3. Verificació de contrasenya:
+                        // Comparem la contrasenya introduïda (text pla) amb el Hash emmagatzemat a la BBDD.
+                        // BCrypt gestiona automàticament el 'salt' i l'algoritme de hash.
                         if (BCrypt.Net.BCrypt.Verify(passwordInput, usuariBBDD.PasswordHash))
                         {
                             loginCorrecte = true;
@@ -53,19 +62,23 @@ namespace T5Views
 
                 if (loginCorrecte)
                 {
-                    // 4. Registrem l'accés a l'historial
+                    // 4. Auditoria: Si el login és correcte, registrem l'accés a l'historial
                     OracleSQLFactory.getUWO(uow =>
                     {
                         uow.Usuaris.RegistrarAcces(loginInput);
                     });
 
-                    // 5. Obrim la finestra principal
+                    // 5. Navegació: Instanciem i mostrem la finestra principal
+                    // Passem les dades de l'usuari per personalitzar la interfície
                     MainWindow main = new MainWindow(nomComplet, loginInput);
                     main.Show();
+
+                    // Tanquem la finestra de login actual
                     this.Close();
                 }
                 else
                 {
+                    // Feedback visual si l'usuari o la contrasenya fallen
                     lblError.Text = "Usuari o contrasenya incorrectes.";
                     lblError.Visibility = Visibility.Visible;
                     txtPassword.Clear();
@@ -73,10 +86,12 @@ namespace T5Views
             }
             catch (Exception ex)
             {
+                // Gestió d'errors de connexió o base de dades
                 MessageBox.Show("Error de connexió:\n" + ex.Message, "Error Crític", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
+                // Sempre reactivem el botó, tant si ha anat bé com si ha fallat
                 btnLogin.IsEnabled = true;
             }
         }
