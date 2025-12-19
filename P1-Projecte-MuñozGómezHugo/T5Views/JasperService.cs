@@ -18,7 +18,7 @@ namespace T5Views
     {
         // --- CONSTANTS DE CONFIGURACIÓ ---
         // IP i port del servidor Jasper
-        private const string BaseUrl = "http://10.2.41.246:8080/jasperserver";
+        private const string BaseUrl = "http://localhost:8080/jasperserver";
         // Credencials per defecte (Basic Auth)
         private const string User = "jasperadmin";
         private const string Pass = "jasperadmin";
